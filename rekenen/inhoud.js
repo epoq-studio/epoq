@@ -187,14 +187,14 @@ function uitTekst(s){ return parseFloat(String(s).replace(/\./g,"").replace(",",
 function rond(n){ return Math.round(n*1e6)/1e6; }
 function fmt(n){ // zoals op de schoolbladen: 3000 zonder punt, 12.000 met punt, komma als decimaalteken
   let [h,d]=String(rond(n)).split("."); if (h.length>4) h=h.replace(/\B(?=(\d{3})+$)/g,"."); return d?h+","+d:h; }
-function goedAntwoord(q){
+let goedAntwoord=function(q){
   if (q.type==="conv"){ const u=FAM[q.fam].units; return rond(q.v*Math.pow(10,u.indexOf(q.naar)-u.indexOf(q.van))); }
   if (q.type==="pick"){ if (q.a!=null) return q.a;
     const v=q.o.map(uitTekst); if (q.groter) return v.indexOf(Math.max(...v));
     const d=v.map(x=>Math.abs(x-uitTekst(q.doel))); return d.indexOf(Math.min(...d)); }
   if (q.type==="orde") return q.o.map((_,i)=>i).sort((a,b)=>q.v[a]-q.v[b]);
   return q.a;
-}
+};
 function vraagTekst(q){ return q.type==="conv" ? `Hoeveel ${NAAM[q.naar]} is ${fmt(q.v)} ${q.van}?` : q.t; }
 /* voor de stem: maten en getallen voluit, zodat "4,2 km" klinkt als "vier komma twee kilometer" */
 const EEN=["nul","één","twee","drie","vier","vijf","zes","zeven","acht","negen","tien","elf","twaalf","dertien","veertien","vijftien","zestien","zeventien","achttien","negentien"], TIEN=["","","twintig","dertig","veertig","vijftig","zestig","zeventig","tachtig","negentig"];
@@ -205,18 +205,24 @@ function woord(n){
   if (n<1e6){ const d=Math.floor(n/1000),x=n%1000; return (d>1?woord(d):"")+"duizend"+(x?" "+woord(x):""); }
   const g=n<1e9?[1e6,"miljoen"]:[1e9,"miljard"], d=Math.floor(n/g[0]),x=n%g[0]; return woord(d)+" "+g[1]+(x?" "+woord(x):"");
 }
+const NOEM={2:"half",3:"derde",4:"vierde",5:"vijfde",6:"zesde",7:"zevende",8:"achtste",9:"negende",10:"tiende",12:"twaalfde",16:"zestiende",20:"twintigste"};
 function spreek(t){
-  return t.replace(/(\d)\s?(km|hm|dam|dm|cm|mm|m|kg)\b/g,(_,d,u)=>d+" "+(NAAM[u]||"kilo"))
-    .replace(/\d{1,3}(?:\.\d{3})+|\d+(?:,\d+)?/g,x=>{ if (!x.includes(",")) return woord(+x.replace(/\./g,"")); const [h,d]=x.split(","); const n=d.match(/^0*/)[0].length, rest=d.slice(n); return woord(+h)+" komma "+"nul ".repeat(n)+(rest?woord(+rest):""); }).replace(/ +([?.,])/g,"$1");
+  const breuk=(a,b)=>b==="2"?(a==="1"?"een half":woord(+a)+" halve"):woord(+a)+" "+(NOEM[b]||woord(+b)+"ste");
+  return t.replace(/€\s?(\d+(?:\.\d{3})*)(?:,(\d\d))?/g,(_,e,c)=>{ const n=+e.replace(/\./g,""); return c&&+c?(n?woord(n)+" euro "+woord(+c):woord(+c)+" cent"):woord(n)+" euro"; })
+    .replace(/\b(\d\d):(\d\d)(?::(\d\d))?\b/g,(_,h,m,s)=>woord(+h)+" uur"+(+m?" "+woord(+m):"")+(s==null?"":+m||+s?" en "+woord(+s)+" seconden":""))
+    .replace(/\b(\d+) (\d+)\/(\d+)\b/g,(_,w,a,b)=>woord(+w)+" en "+breuk(a,b)).replace(/\b(\d+)\/(\d+)\b/g,(_,a,b)=>breuk(a,b))
+    .replace(/(\d)\s?(m²|cm²)/g,(_,d,u)=>d+" "+NAAM[u]).replace(/(half|halve)\s(kg|l)\b/g,(_,a,u)=>(u==="l"?"halve ":"halve ")+(u==="l"?"liter":"kilo")).replace(/een half kilo|een half liter/g,x=>x.replace("half","halve"))
+    .replace(/(\d)\s?(km|hm|dam|dm|cm|mm|kg|hg|dag|dg|cg|mg|dl|cl|ml|m|g|l)\b/g,(_,d,u)=>d+" "+(NAAM[u]||"kilo"))
+    .replace(/ \+ /g," plus ").replace(/ − /g," min ").replace(/ × /g," keer ").replace(/ : /g," gedeeld door ").replace(/ = /g," is ")
+    .replace(/\d{1,3}(?:\.\d{3})+|\d+(?:,\d+)?/g,x=>{ if (!x.includes(",")) return woord(+x.replace(/\./g,"")); const [h,d]=x.split(","); const n=d.match(/^0*/)[0].length, rest=d.slice(n); return woord(+h)+" komma "+"nul ".repeat(n)+(rest?woord(+rest):""); }).replace(/ +([?.,])/g,"$1").replace(/(^|[.?!] )(\p{Ll})/gu,(_,a,b)=>a+b.toUpperCase());
 }
 function vraagSpraak(q){ return q.s||vraagTekst(q); }
 function alleZinnen(){
   const s=new Set(); const add=t=>s.add(spreek(t));
   for (const v of Object.values(Z)) Array.isArray(v)?v.forEach(add):add(v);
   for (const v of Object.values(VAARD)) if (v.h) add(v.h);
-  for (const B of Object.values(BLOKKEN)) B.uitleg.forEach(u=>add(u.s));
+  for (const B of Object.values(BLOKKEN)) (B.uitleg||[]).forEach(u=>add(u.s));
   for (const q of Object.values(Q)){ add(vraagSpraak(q)); if (q.h) add(q.h); }
   return [...s];
 }
 function sleutel(t){ let h=2166136261; for (const c of t){ h^=c.codePointAt(0); h=Math.imul(h,16777619); } return (h>>>0).toString(36); }
-if (typeof module!=="undefined") module.exports={BLOKKEN,Q,VAARD,alleZinnen,sleutel,goedAntwoord,vraagTekst,vraagSpraak,spreek,fmt,uitTekst};

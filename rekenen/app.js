@@ -54,7 +54,7 @@ function toon(f,d=.12,w=0,v=.07,vorm="triangle"){ if (Stem.uit||!AC) return; con
 const klank={ hop:i=>toon([330,392,440,523,587,659,784][Math.max(0,Math.min(6,i))],.16), goed:()=>{toon(523,.12);toon(784,.22,.1);}, fout:()=>toon(247,.2,0,.05), klaar:()=>[523,659,784,1047].forEach((f,i)=>toon(f,.25,i*.12)) };
 const Stem={
   uit:false, lijst:{}, a:new Audio(), nr:0, laatste:"",
-  async init(){ try{ this.lijst=await (await fetch("stem/lijst.json?v=1")).json(); }catch(e){ this.lijst={}; } },
+  async init(){ try{ this.lijst=await (await fetch("stem/lijst.json?v=3")).json(); }catch(e){ this.lijst={}; } },
   los(){ // eerste tik: geluid vrijgeven op de iPad
     if (this.vrij) return; this.vrij=true; try{ AC=new (window.AudioContext||window.webkitAudioContext)(); AC.resume(); }catch(e){}
     try{ this.a.src="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA="; this.a.play().catch(()=>{}); }catch(e){}
@@ -104,7 +104,7 @@ function Trap(fam,o={}){
   const U=FAM[fam].units, N=U.length, W=112, H=36, T=118, VB=N*W;
   const y=i=>T+i*H, cx=i=>i*W+W/2;
   const svg=el(`<svg class="breed trap" viewBox="0 0 ${VB} ${T+N*H+40}" role="group" aria-label="Matentrap van ${FAM[fam].names[0]} tot ${FAM[fam].names[N-1]}">
-    ${U.map((u,i)=>`<g class="tree" data-i="${i}"><rect x="${i*W+2}" y="${y(i)}" width="${W-4}" height="${(N-i)*H+36}" rx="10" fill="${i===U.indexOf("m")?"#ffc53d":["#cfe3f0","#e6f1f8"][i%2]}"/><text x="${cx(i)}" y="${y(i)+30}" text-anchor="middle" font-size="27" font-weight="600" fill="#14293a">${u}</text></g>`).join("")}
+    ${U.map((u,i)=>`<g class="tree" data-i="${i}"><rect x="${i*W+2}" y="${y(i)}" width="${W-4}" height="${(N-i)*H+36}" rx="10" fill="${["m","g","l"].includes(u)?"#ffc53d":["#cfe3f0","#e6f1f8"][i%2]}"/><text x="${cx(i)}" y="${y(i)+30}" text-anchor="middle" font-size="27" font-weight="600" fill="#14293a">${u}</text></g>`).join("")}
     <g class="bogen"></g><g class="pop"><g transform="translate(-27,-62) scale(.45)">${maatjeG(kleurNu())}</g><g class="bord"><rect x="-58" y="-106" width="116" height="38" rx="12" fill="#14293a"/><text y="-79" text-anchor="middle" font-size="25" font-weight="600" fill="#fff"></text></g></g></svg>`);
   const pop=svg.querySelector(".pop"), bt=pop.querySelector("text"), br=pop.querySelector("rect"), bogen=svg.querySelector(".bogen"); let at=0;
   const zet=(x,yy)=>pop.setAttribute("transform",`translate(${x},${yy})`);
@@ -146,7 +146,7 @@ function LijnSvg(q,o={}){ // getallenlijn met streepjes; o.tik: marker te plaats
   return { el:svg, get w(){ return w; }, vast(b){ vast=b; }, goed(v){ const g=svg.querySelector(".gd"); g.style.display=""; g.setAttribute("transform",`translate(${x(v)},0)`); g.querySelector("text").textContent=fmt(v); } };
 }
 function klad(q){ // zo ziet het er op papier uit
-  const U=FAM.len.units,f=U.indexOf(q.van),n=U.indexOf(q.naar),d=n>f?1:-1; let s="",v=q.v; const x=i=>70+i*100;
+  const U=FAM[q.fam||"len"].units,f=U.indexOf(q.van),n=U.indexOf(q.naar),d=n>f?1:-1; let s="",v=q.v; const x=i=>70+i*100;
   U.forEach((u,i)=>s+=`<text x="${x(i)}" y="128" text-anchor="middle" font-size="42" style="font-family:var(--hand)" fill="#1c3f86">${u}</text>`);
   s+=`<text x="${x(f)}" y="188" text-anchor="middle" font-size="42" style="font-family:var(--hand)" fill="#1c3f86">${fmt(v)}</text>`;
   for (let i=f;i!==n;i+=d){ v=rond(v*(d>0?10:.1)); s+=`<path d="M${x(i)} 88Q${(x(i)+x(i+d))/2} 26 ${x(i+d)} 88" fill="none" stroke="#c2452b" stroke-width="4" stroke-linecap="round"/><text x="${(x(i)+x(i+d))/2}" y="44" text-anchor="middle" font-size="31" style="font-family:var(--hand)" fill="#c2452b">${d>0?"×10":":10"}</text><text x="${x(i+d)}" y="188" text-anchor="middle" font-size="42" style="font-family:var(--hand)" fill="#1c3f86">${fmt(v)}</text>`; }
@@ -158,8 +158,8 @@ function klad(q){ // zo ziet het er op papier uit
 const SCENE={
   trap(w){ const t=Trap("len"); w.append(t.el); (async()=>{ await wacht(1800); for (let i=0;i<7;i++){ if (!t.el.isConnected) return; i?await t.hop(i):t.plek(0).getal(null); await wacht(260); } })(); },
   ezel(w){ w.append(el(`<div class="ezel">${["Kan","Het","Dametje","Met","De","Centimeter","Meten"].map((x,i)=>`<div><span><b>${x[0]}</b>${x.slice(1)}</span><small>${FAM.len.units[i]}</small></div>`).join("")}</div>`)); },
-  spring(w,[v,van,naar]){ const t=Trap("len"); w.append(t.el); t.plek(t.U.indexOf(van)).getal(fmt(v)); (async()=>{ await wacht(1500); trapVoor(t,{v,van,naar},1100); })(); },
-  klad(w,[v,van,naar]){ w.append(klad({v,van,naar})); },
+  spring(w,[v,van,naar,fam]){ const t=Trap(fam||"len"); w.append(t.el); t.plek(t.U.indexOf(van)).getal(fmt(v)); (async()=>{ await wacht(1500); trapVoor(t,{v,van,naar},1100); })(); },
+  klad(w,[v,van,naar,fam]){ w.append(klad({v,van,naar,fam})); },
   groepen(w,[g,namen]){ const G=g.split("."), N=["miljard","miljoen","duizend",""].slice(-G.length); w.append(el(`<div class="groepen">${G.map((x,i)=>`<div class="groep"><b>${x}${i<G.length-1?".":""}</b><span>${namen?N[i]:""}</span></div>`).join("")}</div>`)); },
   postabel(w,[g]){ const d=el(`<div></div>`); w.append(d); const s=String(g); (async()=>{ d.innerHTML=posTabel(""); await wacht(4200); for (let i=1;i<=s.length;i++){ if (!d.isConnected) return; d.innerHTML=posVul(s,i); klank.hop(i-1); await wacht(480); } })(); },
   getallenlijn(w,[min,max,stap,a]){ const l=LijnSvg({min,max,stap}); w.append(l.el); setTimeout(()=>l.goed(a),2600); },
@@ -173,25 +173,25 @@ function posVul(s,n){ // vul van links naar rechts, met vaste plaatsen
 
 // ---------- antwoordvormen: elk geeft {el, klaar(), waarde(), kleur(goed), vast(b), leeg()} ----------
 function vormNum(q,op){
-  let t=""; const eenheid=q.type==="conv"?q.naar:(q.unit||""); 
-  const e=el(`<div class="numrij"><div class="kast"></div><div class="toetsen">${["1","2","3","4","5","6","7","8","9",",","0","wis"].map(k=>`<button type="button" data-k="${k}" aria-label="${k===","?"komma":k}">${k==="wis"?IC.wis:k}</button>`).join("")}</div></div>`);
+  let t=""; const eenheid=q.type==="conv"?q.naar:(q.unit||""), euro=q.euro||q.euroh?"€ ":""; let neg=""; 
+  const e=el(`<div class="numrij"><div class="kast"></div><div class="toetsen">${["1","2","3","4","5","6","7","8","9",q.min?"−":",","0","wis"].map(k=>`<button type="button" data-k="${k}" aria-label="${k===","?"komma":k==="−"?"min":k}">${k==="wis"?IC.wis:k}</button>`).join("")}</div></div>`);
   const kast=e.querySelector(".kast"); let vast=false,kl="";
   const mooi=()=>{ let [h,d]=t.split(","); if (h.length>4) h=h.replace(/\B(?=(\d{3})+$)/g,"."); return t.includes(",")?h+","+d:h; };
-  const teken=()=>{ kast.innerHTML = q.pos ? posTabel(t) : `<div class="antw ${kl}"><span>${mooi()}</span>${vast?"":'<span class="cur"></span>'}<small>${eenheid}</small></div>`; if (q.pos) kast.querySelectorAll("td:not(.gat)").forEach(c=>{ if (kl) c.style.background=kl==="g"?"var(--goedz)":"var(--foutz)"; }); };
-  const druk=k=>{ if (vast) return; if (k==="wis") t=t.slice(0,-1); else if (k===","){ if (q.pos||t.includes(",")) return; t=(t||"0")+","; } else if (t.replace(",","").length<10) t=(t==="0"?"":t)+k; kl=""; teken(); op(t!==""&&!t.endsWith(",")); };
+  const teken=()=>{ kast.innerHTML = q.pos ? posTabel(t) : `<div class="antw ${kl}"><span>${euro}${neg}${mooi()}</span>${vast?"":'<span class="cur"></span>'}<small>${eenheid}</small></div>`; if (q.pos) kast.querySelectorAll("td:not(.gat)").forEach(c=>{ if (kl) c.style.background=kl==="g"?"var(--goedz)":"var(--foutz)"; }); };
+  const druk=k=>{ if (vast) return; if (k==="−") neg=neg?"":"−"; else if (k==="wis") t=t.slice(0,-1); else if (k===","){ if (q.pos||t.includes(",")) return; t=(t||"0")+","; } else if (t.replace(",","").length<10) t=(t==="0"?"":t)+k; kl=""; teken(); op(t!==""&&!t.endsWith(",")); };
   e.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>druk(b.dataset.k)); teken();
   e._toets=ev=>{ if (/^[0-9]$/.test(ev.key)) druk(ev.key); else if (ev.key===","||ev.key===".") druk(","); else if (ev.key==="Backspace") druk("wis"); };
-  return { el:e, waarde:()=>rond(parseFloat(t.replace(",","."))), toon:()=>mooi()+(eenheid?" "+eenheid:""), goed:()=>Math.abs(rond(parseFloat(t.replace(",",".")))-goedAntwoord(q))<1e-9, kleur(g){ kl=g?"g":"f"; teken(); }, vast(b){ vast=b; e.querySelector(".toetsen").style.visibility=b?"hidden":""; teken(); }, leeg(){ t=""; kl=""; teken(); op(false); } };
+  const W=()=>rond(parseFloat(t.replace(",","."))*(neg?-1:1)); return { el:e, waarde:W, toon:()=>euro+neg+mooi()+(eenheid?" "+eenheid:""), goed:()=>Math.abs(W()-goedAntwoord(q))<1e-9, kleur(g){ kl=g?"g":"f"; teken(); }, vast(b){ vast=b; e.querySelector(".toetsen").style.visibility=b?"hidden":""; teken(); }, leeg(){ t=""; neg=""; kl=""; teken(); op(false); } };
 }
 function vormPick(q,op){ let w=null,vast=false; const v=q.vast?q.o.map((_,i)=>i):hussel(q.o.map((_,i)=>i),q.id);
-  const e=el(`<div class="keuzes">${v.map(i=>`<button type="button" class="keus" data-i="${i}" aria-pressed="false">${esc(q.o[i])}</button>`).join("")}</div>`); const K=[...e.children];
+  const e=el(`<div class="keuzes">${v.map(i=>`<button type="button" class="keus" data-i="${i}" aria-pressed="false">${q.o[i].klok?klokS(...q.o[i].klok):H(q.o[i])}</button>`).join("")}</div>`); if (q.klein) e.classList.add("compact"); const K=[...e.children];
   K.forEach(b=>b.onclick=()=>{ if (vast) return; w=+b.dataset.i; K.forEach(x=>{ x.className="keus"+(x===b?" aan":""); x.setAttribute("aria-pressed",x===b); }); op(true); });
-  return { el:e, waarde:()=>w, toon:()=>q.o[w], goed:()=>w===goedAntwoord(q), kleur(g){ K.find(x=>+x.dataset.i===w).classList.add(g?"g":"f"); }, vast(b){ vast=b; }, leeg(){ w=null; K.forEach(x=>x.className="keus"); op(false); } }; }
+  return { el:e, waarde:()=>w, toon:()=>q.o[w].klok?tijdW(...q.o[w].klok):q.o[w], goed:()=>w===goedAntwoord(q), kleur(g){ K.find(x=>+x.dataset.i===w).classList.add(g?"g":"f"); }, vast(b){ vast=b; }, leeg(){ w=null; K.forEach(x=>x.className="keus"); op(false); } }; }
 function vormOrde(q,op){ let rij=[],vast=false; const v=hussel(q.o.map((_,i)=>i),q.id);
   const e=el(`<div style="display:grid;gap:26px;width:100%"><div class="vakjes"></div><div class="keuzes"></div></div>`); const [V,K]=e.children;
-  const teken=kl=>{ V.innerHTML=q.o.map((_,i)=>`<button type="button" class="vak ${rij[i]!=null?"vol":""} ${kl||""}" data-i="${i}" aria-label="${rij[i]!=null?esc(q.o[rij[i]])+", terugleggen":"Leeg vak "+(i+1)}">${rij[i]!=null?esc(q.o[rij[i]]):i+1}</button>`).join("");
+  const teken=kl=>{ V.innerHTML=q.o.map((_,i)=>`<button type="button" class="vak ${rij[i]!=null?"vol":""} ${kl||""}" data-i="${i}" aria-label="${rij[i]!=null?esc(q.o[rij[i]])+", terugleggen":"Leeg vak "+(i+1)}">${rij[i]!=null?H(q.o[rij[i]]):i+1}</button>`).join("");
     V.querySelectorAll(".vak:not(.vol)").forEach(x=>x.style.color="#a9bccb");
-    K.innerHTML=v.map(i=>`<button type="button" class="keus" data-i="${i}" style="${rij.includes(i)?"visibility:hidden":""}">${esc(q.o[i])}</button>`).join("");
+    K.innerHTML=v.map(i=>`<button type="button" class="keus" data-i="${i}" style="${rij.includes(i)?"visibility:hidden":""}">${H(q.o[i])}</button>`).join("");
     K.querySelectorAll("button").forEach(b=>b.onclick=()=>{ if (vast) return; rij.push(+b.dataset.i); klank.hop(rij.length); teken(); op(rij.length===q.o.length); });
     V.querySelectorAll(".vol").forEach(b=>b.onclick=()=>{ if (vast) return; rij.splice(+b.dataset.i,1); teken(); op(false); }); };
   teken(); const g=goedAntwoord(q);
@@ -202,19 +202,20 @@ const VORM={ conv:vormNum, num:vormNum, pick:vormPick, orde:vormOrde, lijn:vormL
 
 // ---------- uitwerking laten zien ----------
 function uitwerking(q){ // element met het goede antwoord en hoe je eraan komt
+  const x=extraUitwerking(q); if (x) return x;
   const d=el(`<div style="display:grid;gap:12px;justify-items:center;width:100%"></div>`), g=goedAntwoord(q);
   if (q.type==="conv"){ const t=Trap(q.fam); d.append(t.el); trapVoor(t,q); }
   else if (q.pos) d.innerHTML=posTabel(q.a);
   else if (q.cijfer!=null){ const s=q.getal.replace(/\./g,""); d.innerHTML=posTabel(s,s.indexOf(String(q.cijfer)))+`<p class="regels">De ${q.cijfer} is <b>${fmt(q.a)}</b> waard.</p>`; }
   else if (q.type==="lijn"){ const l=LijnSvg(q); l.goed(q.a); d.append(l.el); d.append(el(`<p class="regels">Elk streepje is ${fmt(q.stap)}.</p>`)); }
-  else if (q.uit) d.innerHTML=`<p class="regels">${q.uit.map(esc).join("<br>")}</p>`+(q.type==="pick"?`<p class="regels"><b>${esc(q.o[g])}</b></p>`:"");
+  else if (q.uit) d.innerHTML=`<p class="regels">${q.uit.map(H).join("<br>")}</p>`+(q.type==="pick"?`<p class="regels"><b>${esc(q.o[g])}</b></p>`:"");
   else if (q.groter||q.type==="orde"&&/,/.test(q.o.join())){ const o=q.type==="orde"?g.map(i=>q.o[i]):q.o; const L=Math.max(...o.map(x=>((x.split(" ")[0].split(",")[1])||"").length)); const lang=x=>{ const [n,e]=x.split(" "); const [h,dd=""]=n.split(","); return `${h},${dd}<span style="color:#ff6f52">${"0".repeat(L-dd.length)}</span>${e?" "+e:""}`; }; d.innerHTML=`<p class="regels" style="font-size:30px">${o.map((x,i)=>q.groter&&i===g?`<b>${lang(x)}</b>`:lang(x)).join("<br>")}</p>`; }
   else if (q.doel) d.innerHTML=`<p class="regels">${q.o.map((x,i)=>`${i===g?"<b>":""}${esc(x)} zit er ${fmt(Math.abs(uitTekst(x)-uitTekst(q.doel)))} vanaf${i===g?"</b>":""}`).join("<br>")}</p>`;
   else if (q.type==="orde") d.innerHTML=`<p class="regels" style="font-size:30px">${g.map(i=>esc(q.o[i])).join("<br>")}</p>`;
   else if (q.type==="pick") d.innerHTML=`<p class="regels"><b>${esc(q.o[g])}</b></p>`+(q.k==="gg-woord"?`<p class="regels">1000 is duizend<br>1.000.000 is een miljoen<br>1.000.000.000 is een miljard</p>`:"");
   return d;
 }
-const goedTekst=q=>{ const g=goedAntwoord(q); return q.type==="conv"?fmt(g)+" "+q.naar:q.type==="pick"?q.o[g]:q.type==="orde"?g.map(i=>q.o[i]).join(" – "):fmt(g)+(q.unit?" "+q.unit:""); };
+const goedTekst=q=>{ const x=antwoordTekst(q); if (x) return x; const g=goedAntwoord(q); return q.type==="conv"?fmt(g)+" "+q.naar:q.type==="pick"?q.o[g]:q.type==="orde"?g.map(i=>q.o[i]).join(" – "):fmt(g)+(q.unit?" "+q.unit:""); };
 function duid(q,a){ // welk soort fout bij omrekenen?
   if (q.type!=="conv"||!a) return "anders"; const g=goedAntwoord(q), l=Math.log10(a/g), n=Math.log10(g/q.v), r=Math.round(l);
   if (Math.abs(l-r)>1e-6) return "anders"; if (Math.abs(l+2*n)<1e-6) return "kant"; if (n>0?r<=-n:r>=-n) return "kant"; return (n>0?r>0:r<0)?"veel":"weinig"; }
@@ -232,9 +233,9 @@ function blokScherm(){
   dempKnop();
 }
 function dempKnop(){ const d=$("#dempen"); if (d) d.onclick=()=>{ Stem.uit=!Stem.uit; if (Stem.uit) Stem.stop(); d.innerHTML=Stem.uit?IC.stil:IC.luid; }; }
-function zeg(t){ if (V.zin) V.zin.textContent=t; return Stem.zeg(t); }
+function zeg(t){ if (V.zin) V.zin.innerHTML=H(t); return Stem.zeg(t); }
 function leeg(){ V.vraag.textContent=""; V.werk.innerHTML=""; V.werk.className="werk"; V.meld.className="meld"; V.meld.textContent=""; V.onder.innerHTML=""; }
-function meld(t,s){ V.meld.className="meld "+s; V.meld.textContent=t; }
+function meld(t,s){ V.meld.className="meld "+s; V.meld.innerHTML=H(t); }
 function knop(t,cls=""){ const b=el(`<button type="button" class="knop ${cls}">${esc(t)}</button>`); V.onder.append(b); return b; }
 const klik=(...bs)=>new Promise(ok=>bs.forEach((b,i)=>b.addEventListener("click",()=>{ if (!b.disabled) ok(i); },{once:false})));
 function balkje(f,p){ FASEN.forEach(([k],i)=>{ const e=$(`[data-f="${k}"]`), nu=FASEN.findIndex(x=>x[0]===f); e.classList.toggle("nu",i===nu); e.querySelector("b").style.width=(i<nu?100:i===nu?p*100:0)+"%"; }); }
@@ -242,7 +243,7 @@ let toetsenbord=null; addEventListener("keydown",e=>{ if (toetsenbord) toetsenbo
 
 async function vraag(q,o){ // o.toets: geen hulp of feedback. geeft {id,ok,tries,ans,err,ms}
   leeg(); const t0=Date.now(); const r={ id:q.id, ok:false, n:1, ans:"", err:null, ms:0 };
-  V.vraag.textContent=vraagTekst(q); const gezegd=zeg(vraagSpraak(q));
+  V.vraag.innerHTML=H(vraagTekst(q)); const gezegd=zeg(vraagSpraak(q));
   const mode=o.toets?4:(q.mode||3), einde=()=>{ r.ms=Date.now()-t0; toetsenbord=null; return r; };
   const mis=x=>{ if (r.n===1){ r.err=x.err; r.ans=x.ans; } r.n++; };
   let trap=null;
@@ -263,14 +264,14 @@ async function vraag(q,o){ // o.toets: geen hulp of feedback. geeft {id,ok,tries
     await Promise.race([gezegd,wacht(5000)]);
     await stap(Z.kant,["groter","kleiner"],neer?0:1,"kant",()=>neer?Z.fKlein:Z.fGroot);
     const s=Math.abs(n-f);
-    await stap(Z.hoeveel,[1,2,3,4,5,6],s-1,"tel",()=>{ return Z.telsprong; });
+    await stap(Z.hoeveel,[1,2,3,4,5,6].slice(0,U.length-1),s-1,"tel",()=>{ return Z.telsprong; });
     for (let i=f;i!==n;i+=neer?1:-1) trap.boog(i,i+(neer?1:-1),neer?"×10":":10");
     V.meld.textContent=""; zeg(Z.reken);
   }
 
   // gewoon antwoord geven
   const ok=knop(o.toets?"Klaar":"Kijk na"); ok.disabled=true;
-  const vorm=VORM[q.type](q,b=>{ ok.disabled=!b; }); V.werk.append(vorm.el); if (trap) V.werk.classList.add("twee");
+  const vorm=VORM[q.type](q,b=>{ ok.disabled=!b; }); if (q.beeld){ V.werk.append(beeld(q.beeld)); if (["num","velden","breuk"].includes(q.type)||(["pick","multi"].includes(q.type)&&["klok","dig"].includes(q.beeld[0]))) V.werk.classList.add("twee"); } V.werk.append(vorm.el); if (trap) V.werk.classList.add("twee");
   let weet=null; if (o.start) weet=knop("Weet ik niet","stil");
   let hulp=null; if (q.type==="conv"&&!o.toets&&!trap){ hulp=knop("Laat de trap zien","stil"); hulp.onclick=()=>{ if (trap) return; r.hulp=true; trap=Trap(q.fam); V.werk.classList.add("twee"); trap.plek(f).getal(fmt(q.v)).doel(n); V.werk.prepend(trap.el); hulp.remove(); }; }
   toetsenbord=e=>{ if (vorm.el._toets) vorm.el._toets(e); if (e.key==="Enter"&&!ok.disabled&&document.activeElement!==ok){ e.preventDefault(); ok.click(); } };
@@ -278,14 +279,14 @@ async function vraag(q,o){ // o.toets: geen hulp of feedback. geeft {id,ok,tries
     const w=await klik(...(weet?[ok,weet]:[ok])); ok.disabled=true;
     if (w===1){ r.ans="weet ik niet"; r.err="weetniet"; return einde(); }
     const goed=vorm.goed();
-    if (o.toets){ r.ok=goed; r.ans=vorm.toon(); if (!goed) r.err=duid(q,vorm.waarde()); klank.hop(2); return einde(); }
+    if (o.toets){ r.ok=goed; r.ans=vorm.toon(); if (!goed) r.err=vorm.fout?vorm.fout():duid(q,vorm.waarde()); klank.hop(2); return einde(); }
     if (goed){ r.ok=r.n===1&&!r.hulp; vorm.vast(true); vorm.kleur(true); klank.goed(); const z=r.n===1?prijs():Z.goed2; meld(z,"g"); if (hulp) hulp.remove(); zeg(z); ok.remove(); await wacht(1300); return einde(); }
-    const err=duid(q,vorm.waarde()); vorm.kleur(false); klank.fout();
+    const err=vorm.fout?vorm.fout():duid(q,vorm.waarde()); vorm.kleur(false); klank.fout();
     const eerder=poging; mis({err,ans:vorm.toon()});
     if (eerder===1){
-      const z=q.type==="conv"?(err==="kant"?(neer?Z.fKlein:Z.fGroot):err==="veel"?Z.fVeel:err==="weinig"?Z.fWeinig:Z.fAnders):(q.h||VAARD[q.k].h);
+      const z=q.type==="conv"?(err==="kant"?(neer?Z.fKlein:Z.fGroot):err==="veel"?Z.fVeel:err==="weinig"?Z.fWeinig:Z.fAnders):err==="klein"?Z.klein:err==="minder"?Z.minder:(q.h||VAARD[q.k].h);
       meld(z,"f"); if (q.type==="conv"&&!trap){ trap=Trap(q.fam); V.werk.classList.add("twee"); trap.plek(f).getal(fmt(q.v)).doel(n); V.werk.prepend(trap.el); if (hulp) hulp.remove(); }
-      zeg(z); await wacht(1100); vorm.leeg(); if (q.type==="lijn") ok.disabled=false;
+      zeg(z); await wacht(1100); vorm.leeg(); if (["lijn","beker"].includes(q.type)) ok.disabled=false;
     } else { // samen bekijken
       toetsenbord=null; V.werk.className="werk"; V.werk.innerHTML=""; V.onder.innerHTML=""; V.werk.append(uitwerking(q)); meld("Het goede antwoord is "+goedTekst(q)+".",""); zeg(Z.zo); await wacht(1500); const b=knop("Ik snap het"); await klik(b); return einde();
     }
@@ -296,35 +297,35 @@ let pr=0; const prijs=()=>Z.goed[pr++%Z.goed.length];
 function tel(r,fase){ // bijhouden per vaardigheid; alleen wat zonder hulp ging telt als goed
   const q=Q[r.id], s=S.p.sk[q.k]||(S.p.sk[q.k]={ n:0, ok:0, r:[], fout:{} }); s.n++; if (r.ok) s.ok++; s.r=[...s.r,r.ok?1:0].slice(-8); if (r.err) s.fout[r.err]=(s.fout[r.err]||0)+1;
 }
-async function tussen(z,t){ leeg(); V.vraag.textContent=t; const h=el(`<div class="maatje" style="width:min(240px,46vw)">${bol(BLOKKEN[S.p.run.b].dag-1+(S.p.run.b.endsWith("b")?4:0))}</div>`); V.werk.append(h); zeg(z); const b=knop("Beginnen"); await klik(b); }
+async function tussen(z,t){ leeg(); V.vraag.textContent=t; const h=el(`<div class="maatje" style="width:min(240px,46vw)">${bol(bolNr(S.p.run.b))}</div>`); V.werk.append(h); zeg(z); const b=knop("Beginnen"); await klik(b); }
 
 async function speel(b){
   const B=BLOKKEN[b], mijn=++sessie; const weg=()=>mijn!==sessie; let run=S.p.run;
   const verder=run&&run.b===b;
-  if (!verder){ run=S.p.run={ b, f:B.warm?"warm":"start", i:0, q:null, res:[], t:Date.now(), sec:0 }; S.bewaar(); }
+  if (!verder){ run=S.p.run={ b, f:B.fasen?B.fasen[0]:B.warm?"warm":"start", plan:B.herstel?herstelPlan():B.slot?{ toets:slotPlan() }:null, i:0, q:null, res:[], t:Date.now(), sec:0 }; S.bewaar(); }
   blokScherm(); let tik=Date.now(); const klok=()=>{ const n=Date.now(); run.sec+=Math.min(180,(n-tik)/1000); tik=n; };
   const naar=f=>{ klok(); run.f=f; run.i=0; run.q=null; run.intro=false; S.bewaar(); };
   if (verder&&(run.i||run.res.length)){ balkje(run.f==="warm"?"start":run.f,0); await tussen(Z.verder,B.titel); run.intro=true; if (weg()) return; }
   for(;;){
     const f=run.f; if (weg()) return;
     if (f==="warm"||f==="start"||f==="toets"){
-      if (!run.q) run.q=B[f].map(q=>q.id); balkje(f==="warm"?"start":f,run.i/run.q.length);
-      if (!run.intro){ await tussen(f==="warm"?Z.warm:f==="start"?Z.start:B.klad?Z.toetsk:Z.toets, f==="warm"?"Opwarmen":f==="start"?B.titel:"Toets"); if (weg()) return; run.intro=true; }
+      if (!run.q) run.q=run.plan&&run.plan[f]||[...B[f].map(q=>q.id),...(f==="warm"&&B.dag>2?zwakke():[])]; balkje(f==="warm"?"start":f,run.i/run.q.length);
+      if (!run.intro){ await tussen(f==="warm"?(B.dag>2?Z.warm2:Z.warm):B.intro&&B.fasen[0]==="toets"?Z[B.intro]:f==="start"?Z.start:B.klad?Z.toetsk:Z.toets, f==="warm"?"Opwarmen":f==="start"||B.fasen&&B.fasen[0]==="toets"?B.titel:"Toets"); if (weg()) return; run.intro=true; }
       while (run.i<run.q.length){ balkje(f==="warm"?"start":f,run.i/run.q.length); const r=await vraag(Q[run.q[run.i]],f==="warm"?{}:{toets:true,start:f==="start"}); if (weg()) return; r.f=f; run.res.push(r); tel(r,f); run.i++; klok(); S.bewaar(); }
       if (f==="toets") break; naar(f==="warm"?"start":"uitleg"); continue;
     }
     if (f==="uitleg"){
-      const g=run.res.filter(r=>r.f==="start"&&r.ok).length, stappen=B.uitleg.filter(u=>g<3||u.kort);
-      if (!run.intro){ leeg(); balkje(f,0); await tussen(g===3?Z.uit3:Z.uit,"Uitleg"); if (weg()) return; run.intro=true; }
+      const g=run.res.filter(r=>r.f==="start"&&r.ok).length, stappen=run.plan?run.plan.uitleg.map(([x,i])=>BLOKKEN[x].uitleg[i]):B.uitleg.filter(u=>g<3||u.kort);
+      if (!run.intro){ leeg(); balkje(f,0); await tussen(B.herstel?Z.herstel:g===3?Z.uit3:Z.uit,B.herstel?B.titel:"Uitleg"); if (weg()) return; run.intro=true; }
       while (run.i<stappen.length){ balkje(f,run.i/stappen.length); leeg(); const u=stappen[run.i]; SCENE[u.scene](V.werk,u.a||[]); const p=zeg(u.s); V.onder.innerHTML=""; let vb=null; if (run.i) vb=knop("Vorige","stil"); const b=knop(u.knop||"Verder"); const w=await klik(...(vb?[b,vb]:[b])); if (weg()) return; run.i+=w?-1:1; klok(); S.bewaar(); }
       naar("oef"); continue;
     }
     if (f==="oef"){
       const g=run.res.filter(r=>r.f==="start"&&r.ok).length;
-      if (!run.q){ run.q=B.oef.filter(q=>g<3||!q.sla).map(q=>q.id); run.basis=run.q.length; }
+      if (!run.q){ run.q=run.plan?run.plan.oef:B.oef.filter(q=>g<3||!q.sla).map(q=>q.id); run.basis=run.q.length; }
       balkje(f,run.i/run.q.length); if (!run.intro){ await tussen(Z.oef,"Oefenen"); if (weg()) return; run.intro=true; }
       while (run.i<run.q.length){ balkje(f,run.i/run.q.length); const q=Q[run.q[run.i]], r=await vraag(q,{}); if (weg()) return; r.f=f; run.res.push(r); tel(r,f);
-        if (!r.ok&&run.q.length<run.basis+3){ const nog=B.extra.find(x=>x.k===q.k&&!run.q.includes(x.id)); if (nog) run.q.push(nog.id); }
+        if (!r.ok&&run.q.length<run.basis+3){ const nog=(B.extra||[]).find(x=>x.k===q.k&&!run.q.includes(x.id)); if (nog) run.q.push(nog.id); }
         run.i++; klok(); S.bewaar(); }
       naar("toets"); continue;
     }
@@ -333,21 +334,36 @@ async function speel(b){
   klok(); await uitslag(b,run,weg);
 }
 async function uitslag(b,run,weg){
-  const T=run.res.filter(r=>r.f==="toets"), g=T.filter(r=>r.ok).length, st=g===5?3:g>=3?2:1;
-  const rec={ d:Date.now(), sec:Math.round(run.sec), start:run.res.filter(r=>r.f==="start"&&r.ok).length, oef:[run.res.filter(r=>r.f==="oef"&&r.ok).length,run.res.filter(r=>r.f==="oef").length], toets:g, st, gevoel:null, res:run.res.map(({id,f,ok,n,ans,err,ms,hulp})=>({id,f,ok,n,ans,err,ms,hulp})) };
+  const T=run.res.filter(r=>r.f==="toets"), g=T.filter(r=>r.ok).length, N=T.length, st=g>=N-(N>8?1:0)?3:g>=N*.6?2:1;
+  const rec={ d:Date.now(), sec:Math.round(run.sec), start:run.res.filter(r=>r.f==="start"&&r.ok).length, oef:[run.res.filter(r=>r.f==="oef"&&r.ok).length,run.res.filter(r=>r.f==="oef").length], toets:g, n:N, st, gevoel:null, res:run.res.map(({id,f,ok,n,ans,err,ms,hulp})=>({id,f,ok,n,ans,err,ms,hulp})) };
   (S.p.klaar[b]||(S.p.klaar[b]=[])).push(rec); S.p.run=null; S.bewaar();
   FASEN.forEach(([k])=>$(`[data-f="${k}"] b`).style.width="100%"); leeg(); klank.klaar();
-  V.vraag.textContent=`${g} van de 5 goed`;
-  V.werk.append(el(`<div class="uitslag"><div style="display:grid;gap:14px;justify-items:center;text-align:center">${sterren(st)}<div class="maatje" style="width:150px">${bol(BLOKKEN[b].dag-1+(b.endsWith("b")?4:0))}</div></div><ul class="lijst">${T.map(r=>`<li>${r.ok?IC.ja:IC.nee}<span>${esc(kortVraag(Q[r.id]))}<small>${r.ok?esc(goedTekst(Q[r.id])):`Jij: ${esc(r.ans||"niets")}. Goed is: ${esc(goedTekst(Q[r.id]))}`}</small></span></li>`).join("")}</ul></div>`));
-  zeg(g===5?Z.k3:g>=3?Z.k2:Z.k1);
-  const fout=T.filter(r=>!r.ok); if (fout.length){ const k=knop("Laat zien hoe het zit"); const v=knop("Overslaan","stil"); const w=await klik(k,v); if (weg()) return; if (w===0) for (const r of fout){ leeg(); const q=Q[r.id]; V.vraag.textContent=kortVraag(q); V.werk.append(uitwerking(q)); meld("Het goede antwoord is "+goedTekst(q)+".",""); zeg(Z.zo); const x=knop("Ik snap het"); await klik(x); if (weg()) return; } }
+  V.vraag.textContent=`${g} van de ${N} goed`;
+  V.werk.append(el(`<div class="uitslag ${N>8?"lang":""}"><div style="display:grid;gap:14px;justify-items:center;text-align:center">${sterren(st)}<div class="maatje" style="width:150px">${bol(bolNr(b))}</div></div><ul class="lijst">${T.map(r=>`<li>${r.ok?IC.ja:IC.nee}<span>${H(kortVraag(Q[r.id]))}<small>${r.ok?H(goedTekst(Q[r.id])):`Jij: ${H(r.ans||"niets")}. Goed is: ${H(goedTekst(Q[r.id]))}`}</small></span></li>`).join("")}</ul></div>`));
+  zeg([Z.k1,Z.k2,Z.k3][st-1]);
+  const fout=T.filter(r=>!r.ok); if (fout.length){ const k=knop("Laat zien hoe het zit"); const v=knop("Overslaan","stil"); const w=await klik(k,v); if (weg()) return; if (w===0) for (const r of fout){ leeg(); const q=Q[r.id]; V.vraag.innerHTML=H(kortVraag(q)); V.werk.append(uitwerking(q)); meld("Het goede antwoord is "+goedTekst(q)+".",""); zeg(Z.zo); const x=knop("Ik snap het"); await klik(x); if (weg()) return; } }
   else { const k=knop("Verder"); await klik(k); if (weg()) return; }
   leeg(); V.vraag.textContent="Hoe vond je dit blok?"; zeg(Z.hoe);
   const G=[["Makkelijk","M22 42q13 16 26 0","#7ad9c0"],["Goed te doen","M23 45q12 8 24 0","#ffc53d"],["Lastig","M24 49q11-7 22 0","#ff9b6a"]];
   const rij=el(`<div class="keuzes">${G.map(([n,p,c],i)=>`<button type="button" class="gezicht" data-i="${i}"><svg viewBox="0 0 70 70" aria-hidden="true"><circle cx="35" cy="35" r="32" fill="${c}"/><circle cx="25" cy="29" r="4.5" fill="#14293a"/><circle cx="45" cy="29" r="4.5" fill="#14293a"/><path d="${p}" fill="none" stroke="#14293a" stroke-width="4.5" stroke-linecap="round"/></svg>${n}</button>`).join("")}</div>`); V.werk.append(rij);
-  await new Promise(ok=>rij.querySelectorAll("button").forEach(x=>x.onclick=()=>{ rec.gevoel=+x.dataset.i; S.bewaar(); ok(); })); if (weg()) return; sessie++; Stem.stop(); start();
+  await new Promise(ok=>rij.querySelectorAll("button").forEach(x=>x.onclick=()=>{ rec.gevoel=+x.dataset.i; S.bewaar(); ok(); })); if (weg()) return;
+  if (BLOKKEN[b].slot){ leeg(); klank.klaar(); V.vraag.textContent="De rekenreis is af!"; V.werk.append(el(`<div class="maatje" style="width:min(260px,50vw)">${maatjeSvg(kleurNu(),S.p.maat&&S.p.maat.naam)}</div>`),el(`<p class="regels">${volgorde.reduce((a,x)=>a+beste(x),0)} sterren verdiend</p>`)); zeg(Z.einde); await klik(knop("Naar de start")); if (weg()) return; }
+  sessie++; Stem.stop(); start();
 }
-const kortVraag=q=>q.type==="orde"||q.groter||q.type==="pick"&&q.uit?vraagTekst(q).replace(/[.?]$/,"")+": "+q.o.join(", "):vraagTekst(q);
+const bolNr=b=>BLOKKEN[b].dag-1+4*"abc".indexOf(b.at(-1));
+// ---------- op maat: wat ging moeizaam? ----------
+function gesteld(){ const s=new Set(); for (const l of Object.values(S.p.klaar)) for (const k of l) for (const r of k.res) s.add(r.id); if (S.p.run) S.p.run.res.forEach(r=>s.add(r.id)); return s; }
+function scores(){ // per vaardigheid: laag = moeizaam. Een fout in de grote toets telt zwaar.
+  const f={}; for (const b of ["d9a","d9b"]) (S.p.klaar[b]||[]).slice(-1).forEach(k=>k.res.forEach(r=>{ if (!r.ok) f[Q[r.id].k]=(f[Q[r.id].k]||0)+1; }));
+  return Object.entries(S.p.sk).filter(([k])=>VAARD[k]).map(([k,s])=>[k,(s.r.reduce((a,b)=>a+b,0)+1)/(s.r.length+1)-(f[k]?.5:0)]).sort((a,b)=>a[1]-b[1]); }
+function voorraad(k,niet){ const g=gesteld(); return Object.values(Q).filter(q=>q.k===k&&!/^d(9|10)/.test(q.id)&&/oef|extra|toets/.test(q.id)&&!niet.has(q.id)).sort((a,b)=>g.has(a.id)-g.has(b.id)||/toets/.test(a.id)-/toets/.test(b.id)).map(q=>q.id); }
+function omDeBeurt(ks,n,niet){ const l=[], p=ks.map(k=>voorraad(k,niet)); while (l.length<n&&p.some(x=>x.length)) for (const x of p) if (x.length&&l.length<n){ const id=x.shift(); l.push(id); niet.add(id); } return l; }
+function zwakke(){ const l=scores().filter(x=>x[1]<.8).map(x=>x[0]); return l.length?omDeBeurt(l.slice(0,1),1,new Set(S.p.run?S.p.run.res.map(r=>r.id):[])):[]; }
+function herstelPlan(){ const s=scores(); let z=s.filter(x=>x[1]<.8).slice(0,5).map(x=>x[0]); for (const k of ["mix-verg","lenk-groot","inh-om","br-min","kg-min",...s.map(x=>x[0])]) if (z.length<3&&!z.includes(k)) z.push(k);
+  const niet=new Set(), oef=omDeBeurt(z,9,niet), toets=omDeBeurt(z,5,niet); const uitleg=[]; for (const k of z.slice(0,2)){ const b=Object.keys(BLOKKEN).find(x=>(BLOKKEN[x].oef||[]).some(q=>q.k===k)); BLOKKEN[b].uitleg.forEach((u,i)=>{ if (u.kort&&u.scene!=="klad"&&uitleg.length<6&&!uitleg.some(x=>x[0]===b&&x[1]===i)&&uitleg.filter(x=>x[0]===b).length<3) uitleg.push([b,i]); }); }
+  return { uitleg, oef, toets }; }
+function slotPlan(){ const s=scores().filter(x=>x[1]>=.8).reverse().map(x=>x[0]); const l=omDeBeurt(s.slice(0,8),8,new Set()); return l.length===8?l:[...l,...omDeBeurt(["len-klein","gg-waarde","kg-groter","gew-om","inh-om","deel","opp","diag-beeld"],8-l.length,new Set(l))]; }
+const kortVraag=q=>q.type==="orde"||q.groter||(q.br&&q.type==="pick")||q.type==="pick"&&q.uit&&/langst|groter/.test(q.t)?vraagTekst(q).replace(/[.?]$/,"")+": "+q.o.join(", "):vraagTekst(q);
 
 // ---------- start ----------
 let dagNu=null;
@@ -360,8 +376,8 @@ function start(){
   if (dagNu==null){ const b=volgorde.find(x=>!S.p.klaar[x])||volgorde[volgorde.length-1]; dagNu=BLOKKEN[b].dag-1; }
   const D=DAGEN[dagNu], n=esc(S.p.name||"");
   app.innerHTML=`${proefBalk()}<div class="balk"><h1>Rekenreis</h1><div class="vul"></div><button class="rond" id="dempen" aria-label="Geluid aan of uit">${Stem.uit?IC.stil:IC.luid}</button></div>
-  <main class="reis"><section class="held"><div><h2>${n?`Hoi ${n}!`:"Hoi!"}</h2><p>Dag ${dagNu+1}: ${D.t.charAt(0).toLowerCase()+D.t.slice(1)}. ${D.b.length?"Twee manen, elk ongeveer tien minuten.":"Deze dag wordt nog gemaakt."}</p></div><button class="maatje" id="gids" aria-label="Laat ${esc(S.p.maat.naam)} praten">${maatjeSvg(S.p.maat.kleur,S.p.maat.naam)}<span style="font-family:var(--kop);font-weight:600">${esc(S.p.maat.naam)}</span></button></section>
-  <section class="manen">${D.b.map((b,i)=>{ const B=BLOKKEN[b],o=isOpen(b),s=beste(b),bez=S.p.run&&S.p.run.b===b; return `<button type="button" class="maan ${o?"":"dicht"}" data-b="${b}" ${o?"":"disabled"}>${bol(dagNu+i*4,"bol")}<span><h3>${B.titel}</h3><p>${B.sub}</p><span class="st">${s?sterren(s):""}${bez?"Verder waar je was":s?"Nog een keer?":o?"Beginnen":"Eerst de vorige maan"}</span></span></button>`; }).join("")}</section>
+  <main class="reis"><section class="held"><div><h2>${n?`Hoi ${n}!`:"Hoi!"}</h2><p>Dag ${dagNu+1}: ${D.t.charAt(0).toLowerCase()+D.t.slice(1)}. ${D.b.length?D.b.length===3?"Drie manen. De laatste is een korte.":"Twee manen, elk ongeveer tien minuten.":"Deze dag wordt nog gemaakt."}</p></div><button class="maatje" id="gids" aria-label="Laat ${esc(S.p.maat.naam)} praten">${maatjeSvg(S.p.maat.kleur,S.p.maat.naam)}<span style="font-family:var(--kop);font-weight:600">${esc(S.p.maat.naam)}</span></button></section>
+  <section class="manen n${D.b.length}">${D.b.map((b,i)=>{ const B=BLOKKEN[b],o=isOpen(b),s=beste(b),bez=S.p.run&&S.p.run.b===b; return `<button type="button" class="maan ${o?"":"dicht"}" data-b="${b}" ${o?"":"disabled"}>${bol(bolNr(b),"bol")}<span><h3>${B.titel}</h3><p>${B.sub}</p><span class="st">${s?sterren(s):""}${bez?"Verder waar je was":s?"Nog een keer?":o?"Beginnen":"Eerst de vorige maan"}</span></span></button>`; }).join("")}</section>
   <nav class="dagen" aria-label="Dagen">${DAGEN.map((d,i)=>{ const af=d.b.length&&d.b.every(b=>S.p.klaar[b]); return `<button type="button" class="dag ${i===dagNu?"nu":""} ${d.b.length?"":"later"}" data-d="${i}" ${i===dagNu?'aria-current="true"':""}>${bol(i)}<span>Dag ${i+1}</span>${af?`<span class="sterretjes" aria-label="klaar">${sterSvg(true)}</span>`:""}</button>`; }).join("")}</nav></main>
   <div class="voet"><button type="button" id="ouder">Overzicht voor ouders</button></div>`;
   dempKnop(); $("#gids").onclick=()=>Stem.zeg(Z.welkom); $("#ouder").onclick=ouder;
@@ -376,7 +392,7 @@ function maken(){
 }
 
 // ---------- overzicht voor ouders ----------
-const FOUT={ kant:"ging de verkeerde kant op", veel:"maakte te veel sprongen", weinig:"maakte te weinig sprongen", tel:"telde de sprongen verkeerd", anders:"ander foutje", weetniet:"wist het nog niet" };
+const FOUT={ kant:"ging de verkeerde kant op", veel:"maakte te veel sprongen", weinig:"maakte te weinig sprongen", tel:"telde de sprongen verkeerd", anders:"ander foutje", klein:"breuk kon nog kleiner", minder:"kon met minder munten", weetniet:"wist het nog niet" };
 function status(s){ const r=s.r.slice(-6), p=r.reduce((a,b)=>a+b,0)/r.length; return r.length<3?["b","nog te weinig gezien"]:p>=.8?["v","gaat vlot"]:p>=.5?["b","bijna"]:["m","moeizaam"]; }
 function ouder(){
   Stem.stop(); const gev=["makkelijk","goed te doen","lastig"], rij=[];
@@ -385,11 +401,11 @@ function ouder(){
   const mis=rij.flatMap(([b,k])=>k.res.filter(r=>!r.ok&&r.f!=="start").map(r=>[k.d,r])).slice(0,25);
   const dat=d=>new Date(d).toLocaleDateString("nl-NL",{weekday:"short",day:"numeric",month:"short"})+" "+new Date(d).toLocaleTimeString("nl-NL",{hour:"2-digit",minute:"2-digit"});
   app.innerHTML=`${proefBalk()}<div class="balk"><button class="rond" id="terug" aria-label="Terug">${IC.terug}</button><h1>Overzicht voor ouders</h1></div><main class="ouder">
-  <section><h2>Gemaakte blokken</h2>${rij.length?`<div class="schuif"><table><tr><th>Wanneer</th><th>Blok</th><th>Duur</th><th>Startvragen</th><th>Oefenen, in één keer goed</th><th>Toets</th><th>Gevoel</th></tr>${rij.map(([b,k])=>`<tr><td>${dat(k.d)}</td><td>${BLOKKEN[b].titel}</td><td>${Math.max(1,Math.round(k.sec/60))} min</td><td>${k.start} van 3</td><td>${k.oef[0]} van ${k.oef[1]}</td><td><b>${k.toets} van 5</b></td><td>${k.gevoel==null?"":gev[k.gevoel]}</td></tr>`).join("")}</table></div>`:"<p>Nog geen blok afgemaakt.</p>"}</section>
+  <section><h2>Gemaakte blokken</h2>${rij.length?`<div class="schuif"><table><tr><th>Wanneer</th><th>Blok</th><th>Duur</th><th>Startvragen</th><th>Oefenen, in één keer goed</th><th>Toets</th><th>Gevoel</th></tr>${rij.map(([b,k])=>`<tr><td>${dat(k.d)}</td><td>${BLOKKEN[b].titel}</td><td>${Math.max(1,Math.round(k.sec/60))} min</td><td>${BLOKKEN[b].fasen?"":k.start+" van 3"}</td><td>${k.oef[1]?k.oef[0]+" van "+k.oef[1]:""}</td><td><b>${k.toets} van ${k.n||5}</b></td><td>${k.gevoel==null?"":gev[k.gevoel]}</td></tr>`).join("")}</table></div>`:"<p>Nog geen blok afgemaakt.</p>"}</section>
   <section><h2>Per onderdeel</h2>${sk.length?`<div class="schuif"><table><tr><th>Onderdeel</th><th>Hoe gaat het</th><th>In één keer goed</th><th>Wat er misging</th></tr>${sk.map(([k,s])=>{ const [c,t]=status(s); return `<tr><td>${VAARD[k].n}</td><td class="status ${c}">${t}</td><td>${s.ok} van ${s.n}</td><td>${Object.entries(s.fout).sort((a,b)=>b[1]-a[1]).map(([e,n])=>`${n}× ${FOUT[e]||e}`).join(", ")}</td></tr>`; }).join("")}</table></div>`:"<p>Dit vult zich vanaf de eerste vraag.</p>"}</section>
-  ${mis.length?`<section><h2>Laatste fouten</h2><div class="schuif"><table><tr><th>Vraag</th><th>Eerste antwoord</th><th>Goed antwoord</th></tr>${mis.map(([d,r])=>`<tr><td>${esc(kortVraag(Q[r.id]))}</td><td>${esc(r.ans||(r.hulp?"goed, met de trap erbij":""))}</td><td>${esc(goedTekst(Q[r.id]))}</td></tr>`).join("")}</table></div></section>`:""}
+  ${mis.length?`<section><h2>Laatste fouten</h2><div class="schuif"><table><tr><th>Vraag</th><th>Eerste antwoord</th><th>Goed antwoord</th></tr>${mis.map(([d,r])=>`<tr><td>${H(kortVraag(Q[r.id]))}</td><td>${H(r.ans||(r.hulp?"goed, met de trap erbij":""))}</td><td>${H(goedTekst(Q[r.id]))}</td></tr>`).join("")}</table></div></section>`:""}
   <section><h2>Instellingen</h2><label><input type="checkbox" id="open" ${S.p.open?"checked":""}> Alle manen openzetten, ook als de vorige nog niet af is</label>${DEMO?"":`<p style="margin-top:14px">Zelf rondkijken zonder haar voortgang te veranderen? Open <a href="?proef">de proefversie</a>.</p>`}</section></main>`;
   $("#terug").onclick=start; $("#open").onchange=e=>{ S.p.open=e.target.checked; S.bewaar(); }; scrollTo(0,0);
 }
 
-(async()=>{ app.innerHTML=`<p style="margin:auto">Even laden...</p>`; await Promise.all([S.init(),Stem.init()]); if (window.speechSynthesis) speechSynthesis.getVoices(); start(); })();
+async function begin(){ app.innerHTML=`<p style="margin:auto">Even laden...</p>`; await Promise.all([S.init(),Stem.init()]); if (window.speechSynthesis) speechSynthesis.getVoices(); start(); }
