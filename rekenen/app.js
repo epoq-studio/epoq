@@ -4,14 +4,15 @@
 // ---------- opslag ----------
 // Op epoq.studio: voortgang bij de Cloudflare-Worker, met een kopie in de browser. Elders: alleen de browser.
 // Met ?proef wordt niets bewaard en staat alles open, zodat een ouder kan rondkijken.
-const PROEF = /[?&]proef/.test(location.search);
+const DEMO = !!window.REKEN_DEMO;          // aparte pagina /rekenreis om aan anderen te laten zien
+const PROEF = DEMO || /[?&]proef/.test(location.search);
 const API = !PROEF && /(^|\.)epoq\.studio$/.test(location.hostname) ? "https://reken.info-epoq.workers.dev" : null;
 const LS = "rekenreis.v1";
 const nieuw = name => ({ name:name||"", maat:null, klaar:{}, sk:{}, run:null, open:false, updated:0 });
 const S = {
   id:null, p:nieuw(), vuil:false, t:null,
   async init(){
-    if (PROEF){ this.p.open=true; this.p.maat={ naam:"Zip", kleur:0 }; return; }
+    if (PROEF){ this.p.open=true; if (!DEMO) this.p.maat={ naam:"Zip", kleur:0 }; return; }
     let l=null; try{ l=JSON.parse(localStorage.getItem(LS)||"null"); }catch(e){}
     if (l&&l.p){ this.id=l.id; this.p=l.p; }
     if (!API) return;
@@ -353,7 +354,7 @@ let dagNu=null;
 const beste=b=>{ const l=S.p.klaar[b]; return l&&l.length?Math.max(...l.map(x=>x.st)):0; };
 const volgorde=Object.keys(BLOKKEN);
 const isOpen=b=>S.p.open||volgorde.indexOf(b)===0||!!S.p.klaar[volgorde[volgorde.indexOf(b)-1]];
-const proefBalk=()=>PROEF?`<div class="proef">Proefversie: alles staat open en er wordt niets bewaard.</div>`:"";
+const proefBalk=()=>PROEF?`<div class="proef">${DEMO?"Demo":"Proefversie"}: alles staat open en er wordt niets bewaard.</div>`:"";
 function start(){
   toetsenbord=null; V={}; if (!S.p.maat) return maken();
   if (dagNu==null){ const b=volgorde.find(x=>!S.p.klaar[x])||volgorde[volgorde.length-1]; dagNu=BLOKKEN[b].dag-1; }
@@ -384,10 +385,10 @@ function ouder(){
   const mis=rij.flatMap(([b,k])=>k.res.filter(r=>!r.ok&&r.f!=="start").map(r=>[k.d,r])).slice(0,25);
   const dat=d=>new Date(d).toLocaleDateString("nl-NL",{weekday:"short",day:"numeric",month:"short"})+" "+new Date(d).toLocaleTimeString("nl-NL",{hour:"2-digit",minute:"2-digit"});
   app.innerHTML=`${proefBalk()}<div class="balk"><button class="rond" id="terug" aria-label="Terug">${IC.terug}</button><h1>Overzicht voor ouders</h1></div><main class="ouder">
-  <section><h2>Gemaakte blokken</h2>${rij.length?`<div class="schuif"><table><tr><th>Wanneer</th><th>Blok</th><th>Duur</th><th>Startvragen</th><th>Oefenen, in één keer goed</th><th>Toets</th><th>Vond ze het</th></tr>${rij.map(([b,k])=>`<tr><td>${dat(k.d)}</td><td>${BLOKKEN[b].titel}</td><td>${Math.max(1,Math.round(k.sec/60))} min</td><td>${k.start} van 3</td><td>${k.oef[0]} van ${k.oef[1]}</td><td><b>${k.toets} van 5</b></td><td>${k.gevoel==null?"":gev[k.gevoel]}</td></tr>`).join("")}</table></div>`:"<p>Nog geen blok afgemaakt.</p>"}</section>
+  <section><h2>Gemaakte blokken</h2>${rij.length?`<div class="schuif"><table><tr><th>Wanneer</th><th>Blok</th><th>Duur</th><th>Startvragen</th><th>Oefenen, in één keer goed</th><th>Toets</th><th>Gevoel</th></tr>${rij.map(([b,k])=>`<tr><td>${dat(k.d)}</td><td>${BLOKKEN[b].titel}</td><td>${Math.max(1,Math.round(k.sec/60))} min</td><td>${k.start} van 3</td><td>${k.oef[0]} van ${k.oef[1]}</td><td><b>${k.toets} van 5</b></td><td>${k.gevoel==null?"":gev[k.gevoel]}</td></tr>`).join("")}</table></div>`:"<p>Nog geen blok afgemaakt.</p>"}</section>
   <section><h2>Per onderdeel</h2>${sk.length?`<div class="schuif"><table><tr><th>Onderdeel</th><th>Hoe gaat het</th><th>In één keer goed</th><th>Wat er misging</th></tr>${sk.map(([k,s])=>{ const [c,t]=status(s); return `<tr><td>${VAARD[k].n}</td><td class="status ${c}">${t}</td><td>${s.ok} van ${s.n}</td><td>${Object.entries(s.fout).sort((a,b)=>b[1]-a[1]).map(([e,n])=>`${n}× ${FOUT[e]||e}`).join(", ")}</td></tr>`; }).join("")}</table></div>`:"<p>Dit vult zich vanaf de eerste vraag.</p>"}</section>
-  ${mis.length?`<section><h2>Laatste fouten</h2><div class="schuif"><table><tr><th>Vraag</th><th>Haar eerste antwoord</th><th>Goed antwoord</th></tr>${mis.map(([d,r])=>`<tr><td>${esc(kortVraag(Q[r.id]))}</td><td>${esc(r.ans||(r.hulp?"goed, met de trap erbij":""))}</td><td>${esc(goedTekst(Q[r.id]))}</td></tr>`).join("")}</table></div></section>`:""}
-  <section><h2>Instellingen</h2><label><input type="checkbox" id="open" ${S.p.open?"checked":""}> Alle manen openzetten, ook als de vorige nog niet af is</label><p style="margin-top:14px">Zelf rondkijken zonder haar voortgang te veranderen? Open <a href="?proef">de proefversie</a>.</p></section></main>`;
+  ${mis.length?`<section><h2>Laatste fouten</h2><div class="schuif"><table><tr><th>Vraag</th><th>Eerste antwoord</th><th>Goed antwoord</th></tr>${mis.map(([d,r])=>`<tr><td>${esc(kortVraag(Q[r.id]))}</td><td>${esc(r.ans||(r.hulp?"goed, met de trap erbij":""))}</td><td>${esc(goedTekst(Q[r.id]))}</td></tr>`).join("")}</table></div></section>`:""}
+  <section><h2>Instellingen</h2><label><input type="checkbox" id="open" ${S.p.open?"checked":""}> Alle manen openzetten, ook als de vorige nog niet af is</label>${DEMO?"":`<p style="margin-top:14px">Zelf rondkijken zonder haar voortgang te veranderen? Open <a href="?proef">de proefversie</a>.</p>`}</section></main>`;
   $("#terug").onclick=start; $("#open").onchange=e=>{ S.p.open=e.target.checked; S.bewaar(); }; scrollTo(0,0);
 }
 
